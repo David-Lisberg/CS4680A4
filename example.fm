@@ -1,0 +1,8 @@
+# One command per line. Quote paths that contain spaces.
+LIST "documents"
+NAME "documents/report.txt"
+SIZE "documents/report.txt"
+RENAME_FILE "documents/report.txt" final.txt
+MKDIR archive
+RENAME_FOLDER archive old-reports
+MOVE "documents/final.txt" "old-reports/final.txt"
