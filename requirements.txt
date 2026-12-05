@@ -1,0 +1,2 @@
+# Optional PDF text extraction used by file_organizer.py
+pypdf>=5.0,<7.0
