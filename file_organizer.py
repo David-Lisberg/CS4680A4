@@ -354,6 +354,14 @@ def remove_existing_category_creates(program: str) -> str:
     return "\n".join(kept_lines)
 
 
+def prepare_library_program(program: str, base_folder: str | Path) -> str:
+    """Repair, normalize, and validate a generated library program."""
+    repaired = repair_unquoted_paths(program, base_folder)
+    normalized = remove_existing_category_creates(repaired)
+    validate_library_program(normalized, base_folder)
+    return normalized
+
+
 def validate_library_program(program: str, base_folder: str | Path) -> None:
     """Validate generated commands, scope, sources, and destination collisions."""
     base = Path(base_folder).expanduser().resolve()
@@ -405,12 +413,22 @@ def organize_library(folder_path: str | Path, api_key: str, confirm: bool = True
         return []
 
     program = request_organization_program(summary, api_key)
-    program = repair_unquoted_paths(program, base)
+    use_fallback = False
     if not program.strip():
         print("Groq returned an empty plan; using filename/content fallback categorization.")
-        program = build_fallback_program(base)
-    program = remove_existing_category_creates(program)
-    validate_library_program(program, base)
+        use_fallback = True
+    else:
+        try:
+            program = prepare_library_program(program, base)
+        except OrganizerError as error:
+            print(
+                "Groq returned an unusable plan; using filename/content fallback "
+                f"categorization. Details: {error}"
+            )
+            use_fallback = True
+
+    if use_fallback:
+        program = prepare_library_program(build_fallback_program(base), base)
     print("\nGenerated library organization plan:\n")
     print(program or "(empty plan)")
     if confirm and input("\nCreate category folders and move files? [y/N]: ").strip().lower() not in {"y", "yes"}:
